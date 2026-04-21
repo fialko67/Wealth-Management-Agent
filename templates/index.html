@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wealth Manager AI Agent</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #0d1117;
+      --bg-card: #161b22;
+      --bg-card2: #1c2128;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #d29922;
+      --text-muted: #8b949e;
+    }
+    body { background: var(--bg-main); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .card { background: var(--bg-card); border-color: var(--border); }
+    .card-header { background: var(--bg-card2); border-color: var(--border); }
+    .table { --bs-table-bg: transparent; }
+    .table thead th { color: var(--text-muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; border-color: var(--border); }
+    .table td, .table th { border-color: var(--border); vertical-align: middle; }
+    .badge-gain { color: var(--green); font-weight: 600; }
+    .badge-loss { color: var(--red); font-weight: 600; }
+    .badge-neutral { color: var(--text-muted); }
+    .stat-card { background: var(--bg-card2); border: 1px solid var(--border); border-radius: .5rem; padding: 1rem 1.25rem; }
+    .stat-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .25rem; }
+    .stat-value { font-size: 1.4rem; font-weight: 700; }
+    #plan-output {
+      background: var(--bg-card2); border: 1px solid var(--border); border-radius: .5rem;
+      padding: 1.5rem; min-height: 200px; font-size: .9rem; line-height: 1.7;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    #plan-output h2 { font-size: 1.1rem; color: var(--accent); margin-top: 1.25rem; margin-bottom: .5rem; }
+    #plan-output h3 { font-size: .95rem; color: #e6edf3; margin-top: 1rem; margin-bottom: .4rem; }
+    #plan-output ul { padding-left: 1.4em; }
+    #plan-output li { margin-bottom: .25rem; }
+    #plan-output strong { color: #e6edf3; }
+    #plan-output hr { border-color: var(--border); margin: 1rem 0; }
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: .5rem; padding: 2rem;
+      text-align: center; cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(88,166,255,.06); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: var(--bg-card2); border: 1px solid var(--border);
+      border-radius: 2rem; padding: .35rem .85rem; font-size: .8rem; color: var(--text-muted);
+    }
+    .spinner-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+    .model-badge { font-size: .72rem; background: rgba(88,166,255,.1); color: var(--accent); border: 1px solid rgba(88,166,255,.3); border-radius: .25rem; padding: .15rem .5rem; }
+    .cursor-blink::after { content: "▋"; animation: blink 1s step-end infinite; color: var(--accent); }
+    @keyframes blink { 50%{opacity:0} }
+    .nav-tabs .nav-link { color: var(--text-muted); border-color: transparent; font-size: .85rem; }
+    .nav-tabs .nav-link.active { color: #e6edf3; background: var(--bg-card2); border-color: var(--border) var(--border) var(--bg-card2); }
+    .nav-tabs { border-color: var(--border); }
+    .sector-bar { height: 6px; border-radius: 3px; background: var(--accent); min-width: 4px; }
+    #upload-section { display: none; }
+    #results-section { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="container-lg py-4">
+
+  <!-- ── Header ─────────────────────────────────────────────────────── -->
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <div style="font-size:2rem;">📊</div>
+    <div>
+      <h1 class="mb-0" style="font-size:1.6rem;font-weight:700;">Wealth Manager AI Agent</h1>
+      <p class="mb-0" style="color:var(--text-muted);font-size:.85rem;">Portfolio analysis &amp; weekly trading plan via OpenRouter free LLMs</p>
+    </div>
+  </div>
+
+  <!-- ── Input card ──────────────────────────────────────────────────── -->
+  <div class="card mb-4">
+    <div class="card-header px-4 py-3">
+      <span style="font-size:.85rem;font-weight:600;color:#e6edf3;">Portfolio Input</span>
+    </div>
+    <div class="card-body px-4 py-3">
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button id="btn-demo" class="btn btn-primary btn-sm" onclick="setMode('demo')">
+          <i class="bi bi-play-circle me-1"></i>Run Demo Portfolio
+        </button>
+        <button id="btn-upload" class="btn btn-outline-secondary btn-sm" onclick="setMode('upload')">
+          <i class="bi bi-upload me-1"></i>Upload Your CSV
+        </button>
+      </div>
+
+      <div id="upload-section">
+        <div class="drop-zone mb-2" id="drop-zone" onclick="document.getElementById('file-input').click()">
+          <i class="bi bi-file-earmark-spreadsheet" style="font-size:1.5rem;color:var(--text-muted)"></i>
+          <p class="mb-0 mt-1" style="color:var(--text-muted);font-size:.85rem;">Click or drag &amp; drop a portfolio CSV</p>
+          <p id="file-name" class="mb-0 mt-1" style="font-size:.8rem;color:var(--accent);"></p>
+        </div>
+        <input type="file" id="file-input" accept=".csv" style="display:none" onchange="onFileChosen(this)" />
+        <p class="mb-0" style="font-size:.75rem;color:var(--text-muted);">
+          CSV must have columns: ticker, shares, cost_per_share, holding_period, sector, lot_id, purchase_date
+        </p>
+      </div>
+
+      <div class="mt-3">
+        <button id="run-btn" class="btn btn-success" onclick="startRun()" disabled>
+          <i class="bi bi-lightning-charge-fill me-1"></i>Generate Trading Plan
+        </button>
+        <button id="stop-btn" class="btn btn-outline-danger ms-2 d-none" onclick="stopRun()">
+          <i class="bi bi-stop-circle me-1"></i>Stop
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Status bar ─────────────────────────────────────────────────── -->
+  <div id="status-bar" class="mb-4 d-none">
+    <div class="status-badge">
+      <div class="spinner-dot" id="status-dot"></div>
+      <span id="status-text">Starting…</span>
+      <span id="model-label"></span>
+    </div>
+  </div>
+
+  <!-- ── Results ─────────────────────────────────────────────────────── -->
+  <div id="results-section">
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4" id="stat-cards">
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Portfolio Value</div>
+          <div class="stat-value" id="stat-mv">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Unrealized P&amp;L</div>
+          <div class="stat-value" id="stat-pnl">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">P&amp;L %</div>
+          <div class="stat-value" id="stat-pnl-pct">—</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Cash</div>
+          <div class="stat-value" id="stat-cash">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs: positions / sectors / recommendations -->
+    <div class="card mb-4">
+      <div class="card-header px-4 pt-3 pb-0">
+        <ul class="nav nav-tabs card-header-tabs" id="summaryTabs">
+          <li class="nav-item"><button class="nav-link active" data-tab="positions">Positions</button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="sectors">Sectors</button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="recommendations">Analyst Changes</button></li>
+        </ul>
+      </div>
+      <div class="card-body p-0" style="overflow-x:auto;">
+        <!-- Positions tab -->
+        <div id="tab-positions" class="tab-pane p-0">
+          <table class="table table-sm table-hover mb-0" id="positions-table">
+            <thead>
+              <tr>
+                <th>Ticker</th><th>Sector</th><th>Shares</th>
+                <th>Live Price</th><th>Market Value</th><th>Unr. P&amp;L</th><th>P&amp;L %</th>
+              </tr>
+            </thead>
+            <tbody id="positions-tbody"></tbody>
+          </table>
+        </div>
+        <!-- Sectors tab -->
+        <div id="tab-sectors" class="tab-pane p-0 d-none">
+          <table class="table table-sm mb-0" id="sectors-table">
+            <thead><tr><th>Sector</th><th>Weight</th><th style="width:40%"></th></tr></thead>
+            <tbody id="sectors-tbody"></tbody>
+          </table>
+        </div>
+        <!-- Recommendations tab -->
+        <div id="tab-recommendations" class="tab-pane p-0 d-none">
+          <div id="recs-empty" class="text-center py-4 d-none" style="color:var(--text-muted);font-size:.85rem;">
+            No analyst rating changes in the past 30 days.
+          </div>
+          <table class="table table-sm mb-0 d-none" id="recs-table">
+            <thead><tr><th>Ticker</th><th>Firm</th><th>From</th><th>To</th><th>Action</th><th>Date</th></tr></thead>
+            <tbody id="recs-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trading plan -->
+    <div class="card">
+      <div class="card-header px-4 py-3 d-flex justify-content-between align-items-center">
+        <span style="font-size:.85rem;font-weight:600;color:#e6edf3;"><i class="bi bi-robot me-2"></i>AI Weekly Trading Plan</span>
+        <div id="plan-model" class="model-badge d-none"></div>
+      </div>
+      <div class="card-body p-3">
+        <div id="plan-output" class="cursor-blink">Waiting for analysis to complete…</div>
+      </div>
+    </div>
+
+  </div><!-- /results-section -->
+
+</div><!-- /container -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+
+// ── State ────────────────────────────────────────────────────────────────────
+let mode = 'demo';
+let chosenFile = null;
+let reader = null;
+let planText = '';
+
+// ── Mode toggle ──────────────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.getElementById('upload-section').style.display = m === 'upload' ? 'block' : 'none';
+  document.getElementById('btn-demo').className   = 'btn btn-sm ' + (m === 'demo'   ? 'btn-primary' : 'btn-outline-secondary');
+  document.getElementById('btn-upload').className = 'btn btn-sm ' + (m === 'upload' ? 'btn-primary' : 'btn-outline-secondary');
+  document.getElementById('run-btn').disabled = m === 'upload' && !chosenFile;
+  if (m === 'demo') document.getElementById('run-btn').disabled = false;
+}
+
+function onFileChosen(input) {
+  chosenFile = input.files[0];
+  document.getElementById('file-name').textContent = chosenFile ? chosenFile.name : '';
+  document.getElementById('run-btn').disabled = !chosenFile;
+}
+
+// Drag-and-drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f) { chosenFile = f; document.getElementById('file-name').textContent = f.name; document.getElementById('run-btn').disabled = false; }
+});
+
+// Tab switching
+document.getElementById('summaryTabs').addEventListener('click', e => {
+  const tab = e.target.dataset.tab;
+  if (!tab) return;
+  document.querySelectorAll('#summaryTabs .nav-link').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['positions','sectors','recommendations'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('d-none', t !== tab);
+  });
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const fmt$ = v => '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+const fmtPct = v => (v >= 0 ? '+' : '') + Number(v).toFixed(2) + '%';
+const pnlClass = v => v > 0 ? 'badge-gain' : v < 0 ? 'badge-loss' : 'badge-neutral';
+
+function setStatus(msg, spinning = true) {
+  document.getElementById('status-bar').classList.remove('d-none');
+  document.getElementById('status-text').textContent = msg;
+  document.getElementById('status-dot').style.display = spinning ? 'block' : 'none';
+}
+
+function stopRun() {
+  if (reader) { reader.cancel(); reader = null; }
+  setStatus('Stopped.', false);
+  document.getElementById('stop-btn').classList.add('d-none');
+  document.getElementById('run-btn').disabled = false;
+  document.getElementById('plan-output').classList.remove('cursor-blink');
+}
+
+// ── Main run ─────────────────────────────────────────────────────────────────
+async function startRun() {
+  planText = '';
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('stop-btn').classList.remove('d-none');
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('plan-output').innerHTML = '';
+  document.getElementById('plan-output').classList.add('cursor-blink');
+  document.getElementById('plan-model').classList.add('d-none');
+  setStatus('Starting…');
+
+  const form = new FormData();
+  form.append('mode', mode);
+  if (mode === 'upload' && chosenFile) form.append('portfolio_file', chosenFile);
+
+  try {
+    const response = await fetch('/run', { method: 'POST', body: form });
+    if (!response.ok) { throw new Error('Server error ' + response.status); }
+
+    reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try { handleEvent(JSON.parse(line.slice(6))); } catch (_) {}
+        }
+      }
+    }
+  } catch (err) {
+    setStatus('Error: ' + err.message, false);
+  } finally {
+    reader = null;
+    document.getElementById('run-btn').disabled = false;
+    document.getElementById('stop-btn').classList.add('d-none');
+    document.getElementById('plan-output').classList.remove('cursor-blink');
+  }
+}
+
+// ── Event handlers ───────────────────────────────────────────────────────────
+function handleEvent(evt) {
+  switch (evt.type) {
+
+    case 'status':
+      setStatus(evt.message);
+      break;
+
+    case 'model':
+      const lbl = document.getElementById('plan-model');
+      lbl.textContent = evt.name;
+      lbl.classList.remove('d-none');
+      break;
+
+    case 'summary':
+      renderSummary(evt);
+      break;
+
+    case 'plan_chunk':
+      planText += evt.text;
+      document.getElementById('plan-output').innerHTML = marked.parse(planText);
+      break;
+
+    case 'plan_retry':
+      setStatus(`Model ${evt.model} unavailable, trying next…`);
+      planText = '';
+      document.getElementById('plan-output').innerHTML = '';
+      break;
+
+    case 'done':
+      setStatus('Done ✓', false);
+      document.getElementById('plan-output').classList.remove('cursor-blink');
+      break;
+
+    case 'error':
+      setStatus('Error: ' + evt.message, false);
+      document.getElementById('plan-output').innerHTML =
+        `<span style="color:var(--red)">⚠ ${evt.message}</span>`;
+      document.getElementById('plan-output').classList.remove('cursor-blink');
+      break;
+  }
+}
+
+function renderSummary(evt) {
+  const t = evt.totals;
+
+  // Stat cards
+  document.getElementById('stat-mv').textContent = fmt$(t.market_value);
+  const pnlEl = document.getElementById('stat-pnl');
+  pnlEl.textContent = fmtPct_dollar(t.unrealized_pnl);
+  pnlEl.className = 'stat-value ' + pnlClass(t.unrealized_pnl);
+  const pnlPctEl = document.getElementById('stat-pnl-pct');
+  pnlPctEl.textContent = fmtPct(t.pnl_pct);
+  pnlPctEl.className = 'stat-value ' + pnlClass(t.pnl_pct);
+  document.getElementById('stat-cash').textContent = fmt$(t.cash) + ' (' + t.cash_pct + '%)';
+
+  // Positions table
+  const ptbody = document.getElementById('positions-tbody');
+  ptbody.innerHTML = '';
+  evt.positions.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${p.ticker}</strong></td>
+      <td style="color:var(--text-muted);font-size:.8rem;">${p.sector || '—'}</td>
+      <td>${Number(p.total_shares).toLocaleString()}</td>
+      <td>${p.live_price != null ? '$' + Number(p.live_price).toFixed(2) : '—'}</td>
+      <td>${fmt$(p.market_value)}</td>
+      <td class="${pnlClass(p.unrealized_pnl)}">${fmtPct_dollar(p.unrealized_pnl)}</td>
+      <td class="${pnlClass(p.pnl_pct)}">${p.pnl_pct != null ? fmtPct(p.pnl_pct) : '—'}</td>
+    `;
+    ptbody.appendChild(tr);
+  });
+
+  // Sectors table
+  const stbody = document.getElementById('sectors-tbody');
+  stbody.innerHTML = '';
+  evt.sectors.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${s.sector}</td>
+      <td style="font-weight:600;">${s.weight.toFixed(1)}%</td>
+      <td><div class="sector-bar" style="width:${Math.max(4, s.weight * 2)}px"></div></td>
+    `;
+    stbody.appendChild(tr);
+  });
+
+  // Recommendations
+  if (evt.recommendations.length === 0) {
+    document.getElementById('recs-empty').classList.remove('d-none');
+    document.getElementById('recs-table').classList.add('d-none');
+  } else {
+    document.getElementById('recs-empty').classList.add('d-none');
+    document.getElementById('recs-table').classList.remove('d-none');
+    const rbody = document.getElementById('recs-tbody');
+    rbody.innerHTML = '';
+    evt.recommendations.forEach(r => {
+      const isUp = (r.action || '').toLowerCase().includes('up') || (r.to_grade || '').toLowerCase().includes('buy') || (r.to_grade || '').toLowerCase().includes('overweight');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${r.ticker}</strong></td>
+        <td style="font-size:.8rem;">${r.firm || '—'}</td>
+        <td style="color:var(--text-muted);font-size:.8rem;">${r.from_grade || '—'}</td>
+        <td style="font-weight:600;color:${isUp ? 'var(--green)' : 'var(--red)'};">${r.to_grade || '—'}</td>
+        <td><span class="badge ${isUp ? 'bg-success' : 'bg-danger'}" style="font-size:.7rem;">${r.action || '—'}</span></td>
+        <td style="font-size:.8rem;color:var(--text-muted);">${r.date || '—'}</td>
+      `;
+      rbody.appendChild(tr);
+    });
+  }
+}
+
+function fmtPct_dollar(v) {
+  return (v >= 0 ? '+' : '') + '$' + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+}
+
+// Initialise
+setMode('demo');
+</script>
+</body>
+</html>

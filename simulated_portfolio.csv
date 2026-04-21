@@ -1,0 +1,33 @@
+ticker,company_name,sector,lot_id,shares,purchase_date,cost_per_share,current_price,current_value,unrealized_gain_loss,holding_period
+AAPL,Apple Inc.,Technology,AAPL-1,200,3/15/2024,165,210,42000,9000,long_term
+AAPL,Apple Inc.,Technology,AAPL-2,100,8/10/2025,225,210,21000,-1500,short_term
+MSFT,Microsoft Corp.,Technology,MSFT-1,150,11/20/2023,375,430,64500,8250,long_term
+MSFT,Microsoft Corp.,Technology,MSFT-2,50,10/5/2025,450,430,21500,-1000,short_term
+NVDA,NVIDIA Corp.,Technology,NVDA-1,300,6/15/2023,80,130,39000,15000,long_term
+NVDA,NVIDIA Corp.,Technology,NVDA-2,200,11/20/2025,150,130,26000,-4000,short_term
+GOOGL,Alphabet Inc.,Technology,GOOGL-1,200,1/10/2024,140,185,37000,9000,long_term
+JNJ,Johnson & Johnson,Healthcare,JNJ-1,250,2/20/2024,145,160,40000,3750,long_term
+JNJ,Johnson & Johnson,Healthcare,JNJ-2,150,9/15/2025,175,160,24000,-2250,short_term
+UNH,UnitedHealth Group,Healthcare,UNH-1,100,7/1/2025,520,480,48000,-4000,short_term
+ABT,Abbott Laboratories,Healthcare,ABT-1,300,5/10/2024,105,120,36000,4500,long_term
+JPM,JPMorgan Chase,Financials,JPM-1,150,9/15/2023,195,250,37500,8250,long_term
+JPM,JPMorgan Chase,Financials,JPM-2,50,12/10/2025,268,250,12500,-900,short_term
+BAC,Bank of America,Financials,BAC-1,800,3/20/2024,38,48,38400,8000,long_term
+GS,Goldman Sachs,Financials,GS-1,75,6/15/2024,480,560,42000,6000,long_term
+GS,Goldman Sachs,Financials,GS-2,25,10/20/2025,590,560,14000,-750,short_term
+AMZN,Amazon.com Inc.,Consumer Discretionary,AMZN-1,150,4/10/2024,188,225,33750,5550,long_term
+AMZN,Amazon.com Inc.,Consumer Discretionary,AMZN-2,50,11/5/2025,242,225,11250,-850,short_term
+HD,Home Depot Inc.,Consumer Discretionary,HD-1,100,12/15/2023,370,400,40000,3000,long_term
+HD,Home Depot Inc.,Consumer Discretionary,HD-2,50,8/20/2025,425,400,20000,-1250,short_term
+CAT,Caterpillar Inc.,Industrials,CAT-1,100,1/20/2024,288,350,35000,6200,long_term
+CAT,Caterpillar Inc.,Industrials,CAT-2,50,9/10/2025,378,350,17500,-1400,short_term
+HON,Honeywell International,Industrials,HON-1,200,7/15/2024,205,225,45000,4000,long_term
+XOM,Exxon Mobil Corp.,Energy,XOM-1,300,2/10/2024,100,115,34500,4500,long_term
+XOM,Exxon Mobil Corp.,Energy,XOM-2,150,10/15/2025,128,115,17250,-1950,short_term
+CVX,Chevron Corp.,Energy,CVX-1,300,8/20/2024,148,160,48000,3600,long_term
+NEE,NextEra Energy Inc.,Utilities,NEE-1,350,4/5/2024,70,80,28000,3500,long_term
+NEE,NextEra Energy Inc.,Utilities,NEE-2,150,12/1/2025,88,80,12000,-1200,short_term
+SO,Southern Co.,Utilities,SO-1,500,6/10/2024,82,90,45000,4000,long_term
+NEM,Newmont Corp.,Materials,NEM-1,700,5/15/2024,45,55,38500,7000,long_term
+LIN,Linde plc,Materials,LIN-1,75,3/20/2024,435,490,36750,4125,long_term
+CASH,Cash,Cash,CASH-1,1,N/A,50000,50000,50000,0,N/A

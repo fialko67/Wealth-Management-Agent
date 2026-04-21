@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+portfolio_cache.csv
+recommendations_cache.csv
+*.tmp
+.DS_Store
